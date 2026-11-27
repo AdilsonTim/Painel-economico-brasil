@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2875c7"><title>Painel Econômico Brasil</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--navy:#173c68;--blue:#2875c7;--pale:#f1f6fc;--ink:#17324f;--muted:#67809a;--line:#e3ebf4;--green:#269a72;--red:#d65353;--amber:#d99a25}
+*{box-sizing:border-box}body{margin:0;background:var(--pale);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:#fff;padding:16px max(18px,calc((100vw - 900px)/2));display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:3}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--navy);font-size:19px}.flag{font-size:25px}.sub{font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.08em}
+main{max-width:900px;margin:auto;padding:20px 15px 40px}.welcome{display:flex;justify-content:space-between;align-items:end;margin:6px 0 17px;gap:12px}.welcome h1{font-size:22px;margin:0;color:var(--navy)}.welcome p{margin:5px 0 0;color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.tile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 11px;text-align:left;cursor:pointer;min-height:124px;box-shadow:0 2px 8px #173c6808}.tile .ico{font-size:26px;display:block;margin-bottom:10px}.tile strong{display:block;color:var(--navy);font-size:13px}.tile small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.tile .mini{display:block;font-size:12px;font-weight:800;color:var(--blue);margin-top:8px}
+.section-title{font-size:15px;color:var(--navy);margin:24px 0 10px}.note{background:#fff;border:1px solid var(--line);padding:12px 14px;border-radius:13px;color:var(--muted);font-size:12px;line-height:1.5}
+#detail{display:none}.back{border:0;background:transparent;color:var(--blue);font-weight:700;padding:7px 0;cursor:pointer;font-size:14px}.detail-head{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin:10px 0}.detail-title{display:flex;align-items:center;gap:12px}.detail-title .ico{font-size:32px}.detail-title h1{font-size:21px;margin:0;color:var(--navy)}.detail-title p{font-size:12px;color:var(--muted);margin:4px 0 0}.value{font-size:31px;font-weight:800;color:var(--navy);margin:17px 0 3px}.status{font-size:11px;color:var(--muted)}.periods{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0 0}.period{border:1px solid #cddced;background:#fff;color:var(--navy);border-radius:20px;padding:8px 12px;font-size:11px;font-weight:700;cursor:pointer}.period.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.chartbox{background:#fff;border:1px solid var(--line);border-radius:18px;padding:15px;margin-top:12px}.chartbox h2{font-size:15px;color:var(--navy);margin:0 0 8px}.chart{width:100%;height:auto;display:block;overflow:visible}.chart text{font-family:system-ui;font-size:12px;font-weight:800;fill:#405d7b}.chart .line{fill:none;stroke:var(--blue);stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round}.chart .area{fill:#2875c7;opacity:.10}.chart .gridline{stroke:#e8eff7;stroke-width:1}.chart .dot{fill:#2875c7;stroke:#fff;stroke-width:2}
+.compare-launch{width:100%;margin:20px 0 4px;padding:16px;border:0;border-radius:15px;background:var(--navy);color:white;text-align:left;font-weight:800;font-size:14px;cursor:pointer}.error{background:#fff8e8;border:1px solid #f0d9a7;color:#805c16;border-radius:12px;padding:12px;font-size:12px;line-height:1.5}.source{font-size:11px;color:var(--muted);margin-top:12px}.loading{color:var(--muted);font-size:12px}
+footer{text-align:center;color:#8aa0b6;font-size:11px;padding:20px}
+@media(min-width:650px){.grid{grid-template-columns:repeat(3,1fr)}.tile{padding:18px;min-height:137px}}@media(max-width:370px){.grid{gap:7px}.tile{padding:12px 8px;min-height:116px}.tile strong{font-size:12px}}
+</style></head>
+<body>
+<header><div class="brand"><span class="flag">🇧🇷</span><span>Painel Econômico Brasil</span></div><span class="sub">INDICADORES</span></header>
+<main>
+<section id="home">
+ <div class="welcome"><div><h1>Resumo da economia</h1><p id="homeStatus">Carregando indicadores disponíveis…</p></div><span style="font-size:25px">📊</span></div>
+ <div id="tiles"></div>
+ <h2 class="section-title">Como acompanhar</h2>
+ <div class="note">Toque em um indicador para ver o histórico. As séries consultam fontes públicas identificadas em cada tela; alguns provedores limitam o histórico sem chave de acesso.</div>
+</section>
+<section id="detail">
+ <button class="back" id="back">← Voltar aos indicadores</button>
+ <div class="detail-head">
+  <div class="detail-title"><span class="ico" id="dIcon"></span><div><h1 id="dName"></h1><p id="dDesc"></p></div></div>
+  <div class="value" id="dValue">—</div><div class="status" id="dStatus">Consultando fonte oficial…</div>
+  <div class="periods" id="periods"><button class="period" data-p="6">6 meses</button><button class="period" data-p="12">1 ano</button><button class="period" data-p="24">2 anos</button><button class="period" data-p="48">4 anos</button><button class="period active" data-p="120">10 anos</button></div>
+ </div>
+ <div class="chartbox"><div id="tesouroDetailControls" style="display:none;margin-bottom:12px"><label style="font-size:12px;font-weight:800">Série</label><select id="tesouroDetailMetric" style="width:100%;padding:10px;margin:6px 0;border:1px solid #cddced;border-radius:10px"><option value="result">Resultado primário</option><option value="revenue">Receita líquida</option><option value="expense">Despesa total</option></select><div style="display:flex;gap:7px"><button class="period active" id="tesouroReal">Valores reais (IPCA)</button><button class="period" id="tesouroNominal">Valores correntes</button></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="period" id="tesouroRefreshBtn">↻ Atualizar dados</button><span id="tesouroUpdateStatus" class="source" style="margin:0">Verificando atualização automática…</span></div></div><h2>📈 Evolução histórica</h2><div id="chartArea" class="loading">Buscando dados…</div><div class="source" id="source"></div></div>
+ <h2 class="section-title">🗓️ Últimas observações</h2><div class="chartbox" id="history">Carregando histórico…</div>
+</section>
+<section id="compare" style="display:none">
+ <button class="back" id="compareBack">← Voltar ao painel</button>
+ <div class="detail-head"><div class="detail-title"><span class="ico">⚖️</span><div><h1>Comparar períodos</h1><p>2019–2022 × 2023 até a última observação</p></div></div></div>
+ <div class="chartbox">
+  <label for="compareIndicator" style="display:block;font-size:12px;font-weight:800;margin-bottom:8px">Escolha o indicador</label>
+  <select id="compareIndicator" style="width:100%;padding:11px;border:1px solid #cddced;border-radius:10px;background:#fff;color:var(--ink)"></select>
+  <div class="legend" style="display:flex;gap:14px;font-size:11px;margin:12px 0;color:var(--muted)"><span>🔵 2019–2022</span><span>🟢 2023–atual</span></div>
+  <div id="tesouroCompareControls" style="display:none;margin:12px 0"><label style="font-size:12px;font-weight:800">Série do Governo Central</label><select id="tesouroCompareMetric" style="width:100%;padding:10px;margin:6px 0;border:1px solid #cddced;border-radius:10px"><option value="result">Resultado primário</option><option value="revenue">Receita líquida</option><option value="expense">Despesa total</option></select><div style="display:flex;gap:7px"><button class="period active" id="tesouroCompareReal">Valores reais (IPCA)</button><button class="period" id="tesouroCompareNominal">Valores correntes</button></div></div><div style="display:flex;gap:7px;flex-wrap:wrap;margin:12px 0">
+   <button type="button" class="period active" id="modeRelative">Variação (base 100)</button>
+   <button type="button" class="period" id="modeNominal">Valor original</button>
+  </div>
+  <h2 id="compareChartTitle">📈 Evolução relativa (base 100)</h2><div id="compareChart" class="loading">Selecione um indicador.</div>
+  <div class="source" id="compareSource"></div>
+ </div>
+ <div class="chartbox"><h2>Resumo dos períodos</h2><div id="compareSummary" class="loading">Aguardando consulta…</div></div>
+ <div class="note">A base 100 permite comparar a variação relativa dentro de cada período. Em Valor original, as duas séries usam a mesma escala e unidade; para o CDI, é mostrado o rendimento acumulado composto. Não representa uma nota ou avaliação de governos. Indicadores ainda não conectados serão liberados após a integração de suas fontes oficiais.</div>
+</section></main>
+<footer>Dados públicos • Fontes oficiais • Atualização conforme divulgação de cada série</footer>
+<script>
+const API='https://api.bcb.gov.br/dados/serie/bcdata.sgs.';
+const SIDRA='https://apisidra.ibge.gov.br/values';
+const DADOS_B3='https://dadosb3.com/indices/IBOV/precos';
+const indicators=[
+{id:'selic',icon:'🏦',name:'Selic',desc:'Meta definida pelo Copom',series:432,unit:'% a.a.',format:'percent',source:'Banco Central — SGS 432',kind:'daily'},
+{id:'cdi',icon:'📊',name:'CDI',desc:'Taxa diária anualizada',series:12,unit:'% a.a.',format:'cdi',source:'Banco Central — SGS 12',kind:'daily'},
+{id:'ipca',icon:'🛒',name:'IPCA',desc:'Inflação oficial — variação mensal',series:433,unit:'% no mês',format:'percent',source:'Banco Central — SGS 433 (fonte: IBGE)',kind:'monthly'},
+{id:'dolar',icon:'💵',name:'Dólar',desc:'Dólar comercial — venda',series:1,unit:'R$',format:'currency',source:'Banco Central — SGS 1',kind:'daily'},
+{id:'ibovespa',icon:'📈',name:'Ibovespa',desc:'Fechamento diário em pontos — últimos 30 pregões',unit:'pontos',format:'points',source:'Dados B3 — fechamento da B3 (estatísticas de índices)',kind:'ibovespa'},
+{id:'pib',icon:'🏭',name:'PIB',desc:'Crescimento real — variação sobre o mesmo trimestre do ano anterior',source:'IBGE — SIDRA, tabela 5932, variável 6561',kind:'sidra',table:5932,variable:6561,classification:'11255/90707',unit:'%',format:'percent',scale:'rate'},
+{id:'desemprego',icon:'👥',name:'Desemprego',desc:'Taxa de desocupação — PNAD Contínua',source:'IBGE — SIDRA, tabela 4099, variável 4099',kind:'sidra',table:4099,variable:4099,unit:'%',format:'percent',scale:'rate'},
+{id:'estatais',icon:'🏛️',name:'Estatais',desc:'Resultado primário — fluxo acumulado em 12 meses (% do PIB)',series:5789,unit:'% do PIB',format:'percent',scale:'rate',source:'Banco Central — SGS 5789',kind:'monthly'},
+{id:'poupanca',icon:'🐷',name:'Poupança',desc:'Remuneração da poupança no período',series:195,unit:'% a.m.',format:'percent',scale:'rate',source:'Banco Central — SGS 195',kind:'daily'}
+];
+const accountIndicators=[
+{id:'balanca',icon:'🚢',name:'Balança Comercial',desc:'Exportações, importações e saldo mensal',source:'MDIC — Comex Stat (API oficial)',kind:'comex',unit:'US$ milhões',format:'currency',scale:'absolute'},
+{id:'familias',icon:'👨‍👩‍👧‍👦',name:'Endividamento das Famílias',desc:'Dívida em relação à renda acumulada em 12 meses',series:29037,unit:'%',format:'percent',scale:'rate',source:'Banco Central — SGS 29037',kind:'monthly'},
+{id:'governo',icon:'🏛️',name:'Receitas × Despesas',desc:'Receitas, despesas e resultado primário do Governo Central',source:'Tesouro Nacional — RTN, Tabela 1.1 e 1.1-A',kind:'tesouro'}
+];
+let tesouroRaw=[["2016-01",124043.963,109355.209,14688.754,209795.99,184952.85,24843.14],["2016-02",67554.696,92966.421,-25411.725,113236.419,155832.018,-42595.599],["2016-03",84956.621,92786.241,-7829.619,141796.185,154864.15,-13067.965],["2016-04",103870.241,95053.252,8816.989,172312.581,157685.887,14626.694],["2016-05",76312.367,93299.462,-16987.095,125616.545,153578.726,-27962.181],["2016-06",83773.063,93516.653,-9743.591,137416.614,153399.451,-15982.837],["2016-07",91831.088,111057.627,-19226.539,149855.178,181230.135,-31374.957],["2016-08",75106.784,95409.083,-20302.299,122026.603,155011.913,-32985.31],["2016-09",80852.294,106091.398,-25239.104,131256.357,172229.751,-40973.393],["2016-10",132193.581,91321.467,40872.114,214047.543,147867.511,66180.032],["2016-11",74720.167,113186.898,-38466.731,120769.214,182942.481,-62173.267],["2016-12",93935.093,156381.872,-62446.779,151372.064,252002.164,-100630.1],["2017-01",118808.921,100804.218,18004.703,190730.221,161826.323,28903.898],["2017-02",69060.206,95396.618,-26336.411,110501.327,152641.49,-42140.164],["2017-03",87740.15,98971.551,-11231.401,140040.609,157966.863,-17926.255],["2017-04",108093.005,95777.13,12315.875,172284.28,152654.596,19629.685],["2017-05",77733.188,107120.521,-29387.333,123512.282,170206.58,-46694.298],["2017-06",86644.988,106489.178,-19844.19,137989.854,169593.492,-31603.638],["2017-07",89128.119,109282.623,-20154.504,141604.535,173625.51,-32020.975],["2017-08",91571.875,101682.844,-10110.97,145211.313,161244.917,-16033.604],["2017-09",89774.559,112596.612,-22822.053,142133.925,178266.522,-36132.598],["2017-10",103263.532,98190.261,5073.271,162806.157,154807.595,7998.562],["2017-11",106620.042,105359.467,1260.576,167628.614,165646.73,1981.884],["2017-12",126879.22,147908.268,-21029.047,198606.241,231523.373,-32917.132],["2018-01",136208.762,105366.391,30842.37,212593.315,164454.843,48138.473],["2018-02",78333.045,97551.275,-19218.23,121871.427,151771.364,-29899.937],["2018-03",89666.492,114161.428,-24494.936,139378.741,177453.983,-38075.242],["2018-04",120804.397,112120.213,8684.184,187367.769,173898.59,13469.179],["2018-05",91356.351,102383.158,-11026.807,141129.221,158163.666,-17034.445],["2018-06",89043.343,105423.308,-16379.965,135844.38,160833.627,-24989.247],["2018-07",106633.157,114121.217,-7488.061,162144.19,173530.381,-11386.191],["2018-08",92571.466,112228.82,-19657.354,140888.933,170806.398,-29917.465],["2018-09",96627.857,119653.614,-23025.757,146360.062,181236.663,-34876.601],["2018-10",114904.021,105395.276,9508.745,173263.004,158924.831,14338.173],["2018-11",99424.809,115642.926,-16218.117,150237.569,174744.235,-24506.665],["2018-12",116701.841,148449.195,-31747.354,176080.186,223980.717,-47900.531],["2019-01",136888.057,106857.84,30030.217,205878.495,160713.3,45165.195],["2019-02",85387.975,103619.44,-18231.465,127873.018,155175.602,-27302.584],["2019-03",94455.109,115541.858,-21086.75,140398.595,171742.056,-31343.461],["2019-04",124731.072,118205.409,6525.663,184350.214,174705.405,9644.809],["2019-05",90817.175,105560.19,-14743.016,134051.811,155813.421,-21761.61],["2019-06",92532.538,104337.843,-11805.306,136570.173,153993.802,-17423.629],["2019-07",114266.994,120201.251,-5934.258,168328.468,177070.314,-8741.846],["2019-08",94226.648,111047.274,-16820.626,138654.116,163405.596,-24751.481],["2019-09",102985.135,123456.983,-20471.848,151602.776,181739.058,-30136.282],["2019-10",116654.265,107970.614,8683.652,171553.262,158782.972,12770.29],["2019-11",101927.873,118501.987,-16574.115,149135.809,173386.232,-24250.423],["2019-12",192404.259,207041.155,-14636.896,278315.595,299488.081,-21172.486],["2020-01",151771.91,107638.933,44132.977,219080.339,155375.088,63705.251],["2020-02",82429.006,108287.196,-25858.19,118688.207,155921.001,-37232.794],["2020-03",91800.457,112931.021,-21130.564,132089.579,162493.865,-30404.286],["2020-04",82095.955,175097.094,-93001.139,118493.316,252726.644,-134233.328],["2020-05",54018.932,180654.55,-126635.618,78265.695,261742.566,-183476.871],["2020-06",64984.397,259837.505,-194853.108,93908.924,375491.068,-281582.144],["2020-07",90270.899,178157.38,-87886.48,129982.542,256531.72,-126549.178],["2020-08",102142.981,198213.025,-96070.044,146725.127,284726.673,-138001.547],["2020-09",106633.118,182777.387,-76144.269,152200.915,260884.105,-108683.19],["2020-10",133270.751,136689.375,-3418.624,188599.684,193437.59,-4837.907],["2020-11",113188.646,131445.622,-18256.976,158767.205,184375.861,-25608.656],["2020-12",131691.037,175823.819,-44132.782,182259.529,243339.009,-61079.48],["2021-01",155650.294,112145.198,43505.097,214881.836,154821.204,60060.632],["2021-02",95300.49,116639.128,-21338.638,130444.562,159652.274,-29207.712],["2021-03",118211.768,116172.906,2038.862,160313.899,157548.879,2765.019],["2021-04",139479.978,122822.175,16657.803,188572.443,166051.629,22520.814],["2021-05",112902.271,133859.767,-20957.497,151383.652,179484.259,-28100.607],["2021-06",110671.879,184145.908,-73474.029,147610.713,245608.089,-97997.376],["2021-07",139161.578,158681.191,-19519.613,183844.537,209631.643,-25787.105],["2021-08",118379.331,127449.381,-9070.051,155040.549,166919.529,-11878.98],["2021-09",128419.215,127829.116,590.099,166261.145,165497.159,763.986],["2021-10",156444.859,127962.115,28482.744,200044.774,163624.121,36420.654],["2021-11",131144.654,126956.539,4188.116,166115.397,160810.487,5304.91],["2021-12",173336.528,159507.355,13829.173,217966.993,200577.103,17389.891],["2022-01",203373.025,126562.221,76810.804,254363.611,158294.463,96069.149],["2022-02",116949.471,137316.258,-20366.788,144808.902,170027.418,-25218.516],["2022-03",140634.393,147052.208,-6417.815,171359.875,179179.839,-7819.965],["2022-04",166202.875,137206.319,28996.556,200390.327,165429.263,34961.064],["2022-05",122042.415,161360.03,-39317.616,146457.825,193641.195,-47183.37],["2022-06",190693.845,176106.153,14587.692,227320.261,209930.722,17389.538],["2022-07",162740.197,143804.962,18935.235,195325.799,172599.147,22726.652],["2022-08",138612.419,190894.589,-52282.169,166967.903,229945.263,-62977.36],["2022-09",146242.942,136770.011,9472.931,176671.788,165227.82,11443.969],["2022-10",170811.936,142010.753,28801.183,205142.365,170552.611,34589.754],["2022-11",125575.764,142409.863,-16834.1,150198.7,170333.635,-20134.935],["2022-12",172222.272,168199.723,4022.548,204722.456,199940.809,4781.646],["2023-01",220925.29,141879.443,79045.847,261231.833,167764.528,93467.306],["2023-02",102888.512,143398.875,-40510.362,120646.507,168148.736,-47502.23],["2023-03",145978.985,152624.106,-6645.122,169967.334,177704.431,-7737.097],["2023-04",170385.123,154611.364,15773.759,197181.234,178926.77,18254.465],["2023-05",145587.769,190281.085,-44693.315,168097.554,219701.044,-51603.49],["2023-06",145659.091,190602.282,-44943.19,168314.499,220248.027,-51933.529],["2023-07",160502.231,196283.494,-35781.263,185244.06,226541.096,-41297.036],["2023-08",134601.71,161211.748,-26610.037,154994.334,185635.884,-30641.55],["2023-09",170373.885,158668.534,11705.35,195677.254,182233.464,13443.791],["2023-10",180139.628,161876.671,18262.956,206398.066,185472.971,20925.095],["2023-11",137281.128,175351.737,-38070.608,156852.945,200351.182,-43498.237],["2023-12",187099.805,303133.201,-116033.396,212583.644,344421.313,-131837.669],["2024-01",237872.086,158409.603,79462.482,269140.858,179232.869,89907.988],["2024-02",132713.361,190980.448,-58267.087,148922.838,214306.609,-65383.77],["2024-03",164361.853,165386.249,-1024.396,184142.299,185289.979,-1147.679],["2024-04",191780.995,180196.154,11584.841,214047.954,201118.041,12929.913],["2024-05",165068.741,225476.776,-60408.035,183390.595,250503.638,-67113.043],["2024-06",160597.177,199317.763,-38720.587,178048.719,220976.939,-42928.22],["2024-07",183956.053,192823.679,-8867.626,203173.797,212967.817,-9794.02],["2024-08",149179.366,171341.324,-22161.958,164796.892,189278.976,-24482.085],["2024-09",162854.32,168024.652,-5170.332,179115.43,184802.023,-5686.593],["2024-10",209423.557,168377.84,41045.716,229052.076,184159.292,44892.784],["2024-11",167798.249,172301.161,-4502.912,182812.453,187718.275,-4905.822],["2024-12",236181.847,212075.644,24106.203,255983.801,229856.486,26127.315],["2025-01",258004.044,172940.007,85064.036,279188.943,187140.237,92048.706],["2025-02",143860.195,175458.339,-31598.144,153659.619,187410.156,-33750.537],["2025-03",175163.718,173636.449,1527.269,186053.519,184431.3,1622.219],["2025-04",213144.048,194948.826,18195.222,225425.577,206181.932,19243.645],["2025-05",179137.125,219385.982,-40248.858,188967.805,231425.439,-42457.633],["2025-06",169135.786,213352.23,-44216.444,177990.415,224521.686,-46531.272],["2025-07",201244.668,260315.083,-59070.415,211231.174,273232.882,-62001.708],["2025-08",174216.255,189756.454,-15540.2,183063.0,199392.335,-16329.335],["2025-09",172486.986,186866.189,-14379.203,180380.211,195417.425,-15037.213],["2025-10",229081.375,192465.577,36615.798,239349.121,201092.152,38256.969],["2025-11",166953.458,187101.1,-20147.642,174123.08,195135.939,-21012.859],["2025-12",250127.644,228023.373,22104.271,260011.066,237033.378,22977.689],["2026-01",272666.469,185669.834,86996.635,282508.235,192371.498,90136.737],["2026-02",157667.381,187621.109,-29953.728,162222.838,193042.014,-30819.176],["2026-03",196318.518,269727.849,-73409.331,200228.742,275100.222,-74871.48],["2026-04",235544.173,210222.436,25321.736,238636.661,212982.473,25654.189],["2026-05",197966.578,251288.094,-53321.516,199409.063,253119.106,-53710.043],["2026-06",195388.453,243375.977,-47987.524,196497.865,244757.861,-48259.996],["2026-07",226485.405,215568.064,10917.341,227611.957,216640.312,10971.645],["2026-08",187959.898,201517.566,-13557.668,189501.108,203169.944,-13668.837],["2026-09",204947.49,200108.406,4839.084,204947.49,200108.406,4839.084]];
+let tesouroUpdatePromise=null;
+const TESOURO_DATASET='https://www.tesourotransparente.gov.br/ckan/api/3/action/package_show?id=resultado-do-tesouro-nacional';
+const TESOURO_CACHE_KEY='painel-brasil-tesouro-rtn-v1';
+function setTesouroUpdateStatus(message,isError=false){
+ const el=document.getElementById('tesouroUpdateStatus');
+ if(el){el.textContent=message;el.style.color=isError?'#a56b16':'var(--muted)';}
+}
+function loadXlsxLibrary(){
+ if(window.XLSX)return Promise.resolve();
+ if(window._xlsxLoading)return window._xlsxLoading;
+ window._xlsxLoading=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+  script.onload=()=>window.XLSX?resolve():reject(new Error('Biblioteca de planilhas indisponível'));
+  script.onerror=()=>reject(new Error('Não foi possível carregar o leitor XLSX'));
+  document.head.appendChild(script);
+ });
+ return window._xlsxLoading;
+}
+function rowIndexByText(rows,matcher){return rows.findIndex(row=>matcher.test(String(row?.[0]??'')));}
+function parseTesouroSheet(workbook,sheetName){
+ const ws=workbook.Sheets[sheetName];if(!ws)throw new Error('Tabela '+sheetName+' não encontrada');
+ const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null,cellDates:true});
+ const header=rows.findIndex(r=>String(r?.[0]||'').toLowerCase().includes('discrimina'));
+ if(header<0)throw new Error('Cabeçalho mensal não localizado na tabela '+sheetName);
+ const rev=rowIndexByText(rows,/^\s*3\.\s*RECEITA LÍQUIDA/i);
+ const exp=rowIndexByText(rows,/^\s*4\.\s*DESPESA TOTAL/i);
+ const res=rowIndexByText(rows,/^\s*5\.\s*RESULTADO PRIMÁRIO GOVERNO CENTRAL\s*-\s*ACIMA DA LINHA/i);
+ if([rev,exp,res].some(i=>i<0))throw new Error('Linhas de receita, despesa ou resultado não encontradas na tabela '+sheetName);
+ const out=[];
+ for(let c=1;c<rows[header].length;c++){
+  const d=rows[header][c];let date=null;
+  if(d instanceof Date&&!isNaN(d))date=d;
+  else if(typeof d==='number'){const parsed=XLSX.SSF.parse_date_code(d);if(parsed)date=new Date(parsed.y,parsed.m-1,1);}
+  else if(typeof d==='string'){const m=d.match(/(\d{1,2})[\/-](\d{4})/);if(m)date=new Date(Number(m[2]),Number(m[1])-1,1);}
+  if(!date||date.getFullYear()<2016)continue;
+  const values=[rows[rev][c],rows[exp][c],rows[res][c]].map(Number);
+  if(values.some(v=>!Number.isFinite(v)))continue;
+  out.push({key:date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0'),values});
+ }
+ return out;
+}
+async function fetchLatestTesouroSeries(){
+ const metaRes=await fetch(TESOURO_DATASET,{cache:'no-store'});
+ if(!metaRes.ok)throw new Error('Catálogo do Tesouro respondeu HTTP '+metaRes.status);
+ const meta=await metaRes.json();if(!meta.success)throw new Error('Catálogo do Tesouro não retornou sucesso');
+ const resources=meta.result?.resources||[];
+ const resource=resources.find(r=>/serie.*historica.*mensal|série.*histórica.*mensal/i.test((r.name||'')+' '+(r.description||''))&&/\.xlsx?(\?|$)/i.test(r.url||''))
+  ||resources.find(r=>/seriehistoric.*\.xlsx/i.test(r.url||''));
+ if(!resource?.url)throw new Error('Planilha histórica XLSX não localizada no catálogo');
+ await loadXlsxLibrary();
+ const fileRes=await fetch(resource.url,{cache:'no-store'});
+ if(!fileRes.ok)throw new Error('Download da planilha respondeu HTTP '+fileRes.status);
+ const buffer=await fileRes.arrayBuffer();
+ const workbook=XLSX.read(buffer,{type:'array',cellDates:true});
+ const nominal=parseTesouroSheet(workbook,'1.1');
+ const real=parseTesouroSheet(workbook,'1.1-A');
+ const realMap=new Map(real.map(x=>[x.key,x.values]));
+ const merged=nominal.map(x=>{
+  const r=realMap.get(x.key);if(!r)return null;
+  return [x.key,x.values[0],x.values[1],x.values[2],r[0],r[1],r[2]];
+ }).filter(Boolean);
+ if(merged.length<24)throw new Error('A planilha retornou menos de 24 meses válidos');
+ const last=merged.at(-1)[0];
+ const current=tesouroRaw.at(-1)?.[0]||'';
+ if(last<current)throw new Error('A fonte retornou uma série mais antiga que a já instalada');
+ return {rows:merged,last,resourceName:resource.name||'Série histórica do Tesouro'};
+}
+async function refreshTesouroData(manual=false){
+ if(tesouroUpdatePromise)return tesouroUpdatePromise;
+ tesouroUpdatePromise=(async()=>{
+  setTesouroUpdateStatus(manual?'Baixando série atualizada…':'Verificando série oficial…');
+  try{
+   const result=await fetchLatestTesouroSeries();
+   tesouroRaw=result.rows;
+   try{localStorage.setItem(TESOURO_CACHE_KEY,JSON.stringify({rows:tesouroRaw,last:result.last,checkedAt:new Date().toISOString()}));}catch(e){}
+   setTesouroUpdateStatus('✓ Atualizado pelo Tesouro até '+result.last.slice(5,7)+'/'+result.last.slice(0,4));
+   if(active?.kind==='tesouro')renderTesouroDetail();
+   if(document.getElementById('compare').style.display!=='none'&&compareSelect?.value==='governo')loadTesouroCompare();
+   return true;
+  }catch(error){
+   const last=tesouroRaw.at(-1)?.[0]||'sem dados';
+   setTesouroUpdateStatus('Atualização online indisponível • base local até '+last.slice(5,7)+'/'+last.slice(0,4),true);
+   if(manual)alert('Não foi possível atualizar diretamente do Tesouro agora. O painel manteve os últimos dados disponíveis. Motivo: '+String(error.message||error));
+   return false;
+  }finally{tesouroUpdatePromise=null;}
+ })();
+ return tesouroUpdatePromise;
+}
+function restoreTesouroCache(){
+ try{const saved=JSON.parse(localStorage.getItem(TESOURO_CACHE_KEY)||'null');if(saved?.rows?.length&&saved.last>=(tesouroRaw.at(-1)?.[0]||''))tesouroRaw=saved.rows;}catch(e){}
+}
+
+let active=null, allData=[], months=120;
+const fmt=(n,d=2)=>Number(n).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+function dateBR(d){return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`}
+function dateFromBR(s){const [d,m,y]=s.split('/').map(Number);return new Date(y,m-1,d)}
+function startDate(n){const d=new Date();d.setMonth(d.getMonth()-n);return dateBR(d)}
+function apiUrl(x,n){return `${API}${x.series}/dados?formato=json&dataInicial=${encodeURIComponent(startDate(n))}&dataFinal=${encodeURIComponent(dateBR(new Date()))}`}
+function parseRows(rows){return rows.map(r=>({date:dateFromBR(r.data),label:r.data,value:Number(String(r.valor).replace(',','.'))})).filter(r=>Number.isFinite(r.value)).sort((a,b)=>a.date-b.date)}
+function annualizeDaily(v){return (Math.pow(1+v/100,252)-1)*100}
+function latestText(x,r){if(x.format==='currency')return 'R$ '+fmt(r.value,4);if(x.format==='cdi')return fmt(annualizeDaily(r.value))+'% a.a.';if(x.format==='points')return fmt(r.value,2)+' pts';return fmt(r.value)+' '+x.unit}
+
+function sidraPeriodDate(code){
+ const s=String(code||'');
+ if(/^\d{6}$/.test(s)){
+  const year=Number(s.slice(0,4)),period=Number(s.slice(4,6));
+  if(period>=1&&period<=4)return new Date(year,(period-1)*3,1);
+  return new Date(year,period-1,1);
+ }
+ if(/^\d{4}$/.test(s))return new Date(Number(s),0,1);
+ return null;
+}
+function parseSidraRows(rows,x){
+ if(!Array.isArray(rows)||rows.length<2) return [];
+ return rows.slice(1).map(r=>{
+  const code=r.D3C||r.D2C||r.D1C||'';
+  const date=sidraPeriodDate(code);
+  const value=Number(String(r.V??'').replace(',','.'));
+  if(!date||!Number.isFinite(value)||String(r.V)==='...')return null;
+  const label=x.table===5932?`${Math.floor((date.getMonth()/3))+1}T/${date.getFullYear()}`:
+   date.toLocaleDateString('pt-BR',{month:'2-digit',year:'numeric'});
+  return {date,label,value};
+ }).filter(Boolean).sort((a,b)=>a.date-b.date);
+}
+
+function comexMonth(row){
+ const get=(...keys)=>{for(const k of keys){if(row[k]!==undefined&&row[k]!==null)return row[k];}return null;};
+ let y=get('year','ano','CO_ANO','coAno','Year'),m=get('month','mes','CO_MES','coMes','Month');
+ if((y===null||m===null)&&typeof get('period','periodo','CO_ANO_MES')==='string'){
+  const p=String(get('period','periodo','CO_ANO_MES')).replace(/\D/g,'');
+  if(p.length>=6){y=p.slice(0,4);m=p.slice(4,6);}
+ }
+ y=Number(y);m=Number(m);
+ if(!y||m<1||m>12)return null;
+ return `${y}-${String(m).padStart(2,'0')}`;
+}
+function comexRows(payload){
+ if(Array.isArray(payload))return payload;
+ for(const k of ['data','dataSet','result','results','records']){
+  if(Array.isArray(payload?.[k]))return payload[k];
+  if(Array.isArray(payload?.data?.[k]))return payload.data[k];
+ }
+ return [];
+}
+function comexMetric(row){
+ for(const [k,v] of Object.entries(row||{})){
+  if(/metricFOB|valor.?fob|fob/i.test(k)){
+   const n=Number(String(v).replace(',','.'));
+   if(Number.isFinite(n))return n;
+  }
+ }
+ const vals=Object.values(row||{}).filter(v=>typeof v==='number'||(typeof v==='string'&&/^-?\d+(?:[.,]\d+)?$/.test(v)));
+ return vals.length?Number(String(vals.at(-1)).replace(',','.')):NaN;
+}
+async function fetchComex(){
+ const endpoint='https://api-comexstat.mdic.gov.br/general?language=pt';
+ const period={from:'2019-01',to:`${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,'0')}`};
+ async function query(flow){
+  const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({flow,monthDetail:true,period,filters:[],details:[],metrics:['metricFOB']})});
+  if(!response.ok)throw new Error('Comex Stat HTTP '+response.status);
+  return comexRows(await response.json());
+ }
+ const [exportsRows,importsRows]=await Promise.all([query('export'),query('import')]);
+ const index=rows=>{
+  const map=new Map();
+  rows.forEach(r=>{const key=comexMonth(r),value=comexMetric(r);if(key&&Number.isFinite(value))map.set(key,value);});
+  return map;
+ };
+ const ex=index(exportsRows),im=index(importsRows);
+ return [...new Set([...ex.keys(),...im.keys()])].sort().map(key=>{
+  const [y,m]=key.split('-').map(Number),date=new Date(y,m-1,1);
+  const exportValue=ex.get(key),importValue=im.get(key);
+  if(exportValue===undefined||importValue===undefined)return null;
+  return {date,label:`${String(m).padStart(2,'0')}/${y}`,value:(exportValue-importValue)/1e6,exports:exportValue/1e6,imports:importValue/1e6};
+ }).filter(Boolean);
+}
+
+async function fetchData(x,n=48){
+ if(x.kind==='comex')return fetchComex();
+ if(x.kind==='ibovespa'){
+  const res=await fetch(DADOS_B3,{cache:'no-store'});
+  if(!res.ok)throw new Error('Dados B3 HTTP '+res.status);
+  const payload=await res.json();
+  if(!Array.isArray(payload.serie))throw new Error(payload.aviso||'Formato inesperado da fonte de índices.');
+  return payload.serie.map(r=>({date:new Date(r.data+'T12:00:00'),label:new Date(r.data+'T12:00:00').toLocaleDateString('pt-BR'),value:Number(r.fechamento)})).filter(r=>Number.isFinite(r.value)).sort((a,b)=>a.date-b.date);
+ }
+ if(x.kind==='sidra'){
+  const classification=x.classification?`/c${x.classification}`:'';
+  const url=`${SIDRA}/t/${x.table}/n1/all/v/${x.variable}/p/all${classification}`;
+  const res=await fetch(url);
+  if(!res.ok)throw new Error('IBGE SIDRA HTTP '+res.status);
+  return parseSidraRows(await res.json(),x);
+ }
+ const res=await fetch(apiUrl(x,n));
+ if(!res.ok)throw new Error('HTTP '+res.status);
+ return parseRows(await res.json());
+}
+
+
+let tesouroMetric='result',tesouroReal=true,tesouroCompareMetric='result',tesouroCompareReal=true;
+function tesouroRows(metric=tesouroMetric,real=tesouroReal){
+ const idx={revenue:real?4:1,expense:real?5:2,result:real?6:3}[metric];
+ return tesouroRaw.map(a=>({date:new Date(a[0]+'-01T12:00:00'),label:a[0].slice(5,7)+'/'+a[0].slice(0,4),value:a[idx]}));
+}
+function tesouroName(metric){return metric==='revenue'?'Receita líquida':metric==='expense'?'Despesa total':'Resultado primário';}
+function tesouroDetailSummary(rows,metric,real){
+ const last=rows.at(-1),unit='R$ milhões'+(real?' (IPCA)':' (correntes)');
+ return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><div style="background:var(--pale);padding:10px;border-radius:10px"><small>Último mês • ${last.label}</small><div style="font-size:18px;font-weight:800">${fmt(last.value,1)}</div><small>${unit}</small></div><div style="background:var(--pale);padding:10px;border-radius:10px"><small>Período exibido</small><div style="font-size:16px;font-weight:800">2016–set/2026</div><small>Dados mensais</small></div></div>`;
+}
+function renderTesouroDetail(){
+ const rows=tesouroRows();
+ const last=rows.at(-1);
+ document.getElementById('dValue').textContent=fmt(last.value,1)+' mi';
+ document.getElementById('dStatus').textContent=tesouroName(tesouroMetric)+' • '+last.label+' • '+(tesouroReal?'valores corrigidos pelo IPCA':'valores correntes');
+ document.getElementById('chartArea').innerHTML=renderChart(rows,{name:tesouroName(tesouroMetric),format:'currency'})+tesouroDetailSummary(rows,tesouroMetric,tesouroReal);
+ document.getElementById('history').innerHTML=renderHistory(rows,{format:'currency',unit:'R$ mi'});
+ document.getElementById('source').innerHTML='Fonte: <a href="https://www.tesourotransparente.gov.br/ckan/dataset/resultado-do-tesouro-nacional" target="_blank" rel="noopener">Tesouro Nacional — RTN</a> • Tabelas 1.1 (correntes) e 1.1-A (IPCA) • Série: '+(tesouroRaw[0]?.[0]||'')+' a '+(tesouroRaw.at(-1)?.[0]||'')+'. Valores em R$ milhões.';
+}
+function tesouroCompareRows(){
+ const all=tesouroRows(tesouroCompareMetric,tesouroCompareReal);
+ return {a:filterPeriod(all,'2019-01-01','2022-12-31'),b:filterPeriod(all,'2023-01-01',(tesouroRaw.at(-1)?.[0]||'2026-09')+'-30')};
+}
+function tesouroPeriodCard(label,rows,metric){
+ const total=rows.reduce((s,r)=>s+r.value,0),avg=total/(rows.length||1);
+ const positives=rows.filter(r=>r.value>0).length,negatives=rows.filter(r=>r.value<0).length;
+ const totalLabel=metric==='result'?(total>=0?'Superávit acumulado':'Déficit acumulado'):'Total no período';
+ return `<div style="background:var(--pale);padding:12px;border-radius:12px"><b>${label}</b><p>${totalLabel}: <b>${fmt(total/1000,1)} bi</b></p><p>Média mensal: <b>${fmt(avg,1)} mi</b></p><small>${rows.length} meses • ${positives} positivos • ${negatives} negativos</small></div>`;
+}
+function loadTesouroCompare(){
+ const {a,b}=tesouroCompareRows(),metric=tesouroCompareMetric,real=tesouroCompareReal;
+ const chart=document.getElementById('compareChart'),summary=document.getElementById('compareSummary');
+ if(a.length<2||b.length<2){chart.innerHTML='<div class="error">Dados insuficientes para comparar os períodos.</div>';return;}
+ // Keep the raw series visible as a timeline; period totals are summarized separately.
+ chart.innerHTML=comparisonSvg(a,b,{id:'tesouro',scale:'absolute'},'nominal');
+ document.getElementById('compareChartTitle').textContent='📊 '+tesouroName(metric)+' • '+(real?'valores reais (IPCA)':'valores correntes');
+ summary.innerHTML=`<div style="font-size:12px;color:var(--muted);margin-bottom:10px">Soma dos valores mensais da série selecionada. Valores em ${real?'R$ milhões a preços do último mês da planilha':'R$ milhões correntes'}.</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">${tesouroPeriodCard('2019–2022',a,metric)}${tesouroPeriodCard('2023–set/2026',b,metric)}</div><p style="font-size:11px;color:var(--muted);margin-top:10px">A comparação cobre ${a.length} meses no primeiro período e ${b.length} meses no segundo. O segundo período ainda está em andamento; os totais não representam períodos de mesma duração.</p>`;
+ document.getElementById('compareSource').innerHTML='Fonte: <a href="https://www.tesourotransparente.gov.br/ckan/dataset/resultado-do-tesouro-nacional" target="_blank" rel="noopener">Tesouro Nacional — RTN</a> • Tabelas 1.1 e 1.1-A • dados até '+(tesouroRaw.at(-1)?.[0]||'última observação')+'.';
+}
+
+function renderChart(rows,x){if(!rows.length)return '<div class="error">A fonte não retornou observações para este período.</div>';
+ const W=700,H=245,L=65,R=15,T=12,B=32,vals=rows.map(r=>r.value),min=Math.min(...vals),max=Math.max(...vals),pad=(max-min||Math.abs(max)*.04||1)*.12,lo=min-pad,hi=max+pad;
+ const X=i=>L+i*(W-L-R)/Math.max(1,rows.length-1),Y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
+ const pts=rows.map((r,i)=>`${X(i).toFixed(1)},${Y(r.value).toFixed(1)}`).join(' ');
+ const area=`${L},${H-B} ${pts} ${X(rows.length-1)},${H-B}`;
+ let grid='';for(let j=0;j<4;j++){const y=T+j*(H-T-B)/3,v=hi-j*(hi-lo)/3;grid+=`<line class="gridline" x1="${L}" y1="${y}" x2="${W-R}" y2="${y}"/><text x="${L-8}" y="${y+3}" text-anchor="end">${fmt(v,x.format==='currency'?2:2)}</text>`}
+ const first=rows[0].date.toLocaleDateString('pt-BR',{month:'2-digit',year:'2-digit'}),last=rows.at(-1).date.toLocaleDateString('pt-BR',{month:'2-digit',year:'2-digit'});
+ return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico histórico de ${x.name}"><polygon class="area" points="${area}"/>${grid}<polyline class="line" points="${pts}"/><circle class="dot" cx="${X(rows.length-1)}" cy="${Y(rows.at(-1).value)}" r="5"/><text x="${L}" y="${H-7}">${first}</text><text x="${W-R}" y="${H-7}" text-anchor="end">${last}</text></svg>`;
+}
+function renderHistory(rows,x){const last=rows.slice(-8).reverse();return `<div style="display:grid;grid-template-columns:1fr auto;gap:0 12px;font-size:12px">${last.map(r=>`<div style="padding:9px 0;border-bottom:1px solid #e8eff7;color:#67809a">${r.label}</div><strong style="padding:9px 0;border-bottom:1px solid #e8eff7;color:#173c68">${x.format==='currency'?'R$ '+fmt(r.value,4):x.format==='cdi'?fmt(annualizeDaily(r.value))+'% a.a.':x.format==='points'?fmt(r.value,2)+' pts':fmt(r.value)+' '+x.unit}</strong>`).join('')}</div>`}
+function makeTiles(){
+ const el=document.getElementById('tiles');el.innerHTML='';
+ const groups=[{title:'📊 Indicadores Econômicos',items:indicators},{title:'⚖️ Contas e Equilíbrio',items:accountIndicators}];
+ groups.forEach(g=>{
+  const title=document.createElement('h2');title.className='section-title';title.textContent=g.title;el.appendChild(title);
+  const grid=document.createElement('div');grid.className='grid';
+  g.items.forEach(x=>{
+   const b=document.createElement('button');b.className='tile';
+   b.innerHTML=`<span class="ico">${x.icon}</span><strong>${x.name}</strong><small>${x.desc}</small><span class="mini" id="mini-${x.id}">${x.kind==='pending'?'EM BREVE':'Carregando…'}</span>`;
+   b.onclick=()=>openIndicator(x);grid.appendChild(b);
+  });
+  el.appendChild(grid);
+ });
+ const c=document.createElement('button');c.className='compare-launch';
+ c.innerHTML='⚖️ &nbsp; COMPARAR PERÍODOS <small style="display:block;margin:5px 0 0 31px;font-weight:500">2019–2022 × 2023–atual</small>';
+ c.onclick=openCompare;el.appendChild(c);
+}
+async function loadMini(x){if(x.kind==='tesouro'){document.getElementById('mini-'+x.id).textContent='PAINEL OFICIAL';return;}if(x.kind==='pending')return;try{const d=await fetchData(x,2);if(d.length)document.getElementById('mini-'+x.id).textContent=latestText(x,d.at(-1));else document.getElementById('mini-'+x.id).textContent='Sem dados'}catch(e){document.getElementById('mini-'+x.id).textContent='Indisponível'}}
+async function openIndicator(x){active=x;months=120;document.getElementById('home').style.display='none';document.getElementById('detail').style.display='block';document.getElementById('dIcon').textContent=x.icon;const oldComex=document.getElementById('comexSummary');if(oldComex)oldComex.remove();document.getElementById('dName').textContent=x.name;document.getElementById('dDesc').textContent=x.desc;document.getElementById('periods').style.display=(x.kind==='ibovespa'||x.kind==='tesouro')?'none':'flex';document.querySelectorAll('.period[data-p]').forEach(b=>b.classList.toggle('active',b.dataset.p==='120'));document.getElementById('dValue').textContent='—';document.getElementById('dStatus').textContent='Consultando fonte…';document.getElementById('chartArea').innerHTML='<div class="loading">Buscando dados históricos…</div>';document.getElementById('history').textContent='Carregando…';document.getElementById('source').textContent='';window.scrollTo(0,0);await loadDetail()}
+async function loadDetail(){const x=active;if(!x)return;
+ if(x.kind==='tesouro'){
+  document.getElementById('periods').style.display='none';
+  document.getElementById('tesouroDetailControls').style.display='block';
+  document.getElementById('tesouroDetailMetric').value=tesouroMetric;
+  document.getElementById('tesouroReal').classList.toggle('active',tesouroReal);
+  document.getElementById('tesouroNominal').classList.toggle('active',!tesouroReal);
+  document.getElementById('dDesc').textContent='Receita líquida, despesa total e resultado primário — Governo Central';
+  document.getElementById('history').innerHTML='';
+  renderTesouroDetail();
+  return;
+ }
+ document.getElementById('tesouroDetailControls').style.display='none';
+ if(x.kind==='pending'){document.getElementById('dStatus').textContent='Integração prevista para próxima etapa';document.getElementById('chartArea').innerHTML='<div class="error">Este indicador ainda será conectado à sua fonte oficial. Não exibimos valores estimados ou inventados.</div>';document.getElementById('history').textContent='Histórico ainda não disponível.';document.getElementById('source').textContent='Fonte prevista: '+x.source;document.getElementById('dValue').textContent='Em breve';return}
+ document.getElementById('dStatus').textContent='Atualizando dados oficiais…';document.getElementById('chartArea').innerHTML='<div class="loading">Consultando fonte oficial…</div>';
+ try{allData=await fetchData(x,months);if(!allData.length)throw new Error('A série não retornou dados.');const last=allData.at(-1);document.getElementById('dValue').textContent=latestText(x,last); if(x.kind==='comex'){const extra=document.getElementById('comexSummary')||document.createElement('div');extra.id='comexSummary';extra.style.cssText='display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;font-size:14px';extra.innerHTML=`<span>📤 Exportações: <b>US$ ${fmt(last.exports)} mi</b></span><span>📥 Importações: <b>US$ ${fmt(last.imports)} mi</b></span>`;document.getElementById('dValue').parentNode.appendChild(extra);}document.getElementById('dStatus').textContent='Última observação: '+last.label+' • '+x.unit;document.getElementById('chartArea').innerHTML=renderChart(allData,x);document.getElementById('history').innerHTML=renderHistory(allData,x);document.getElementById('source').textContent=x.kind==='ibovespa'?'Fonte: '+x.source+' • Acesso aberto limitado aos últimos 30 pregões. Histórico completo exige chave gratuita da fonte.':'Fonte: '+x.source+' • Consulta direta à fonte pública oficial.'}
+ catch(e){document.getElementById('dStatus').textContent='Não foi possível atualizar agora';document.getElementById('chartArea').innerHTML='<div class="error">Falha ao consultar a fonte. Verifique a conexão e tente novamente. Detalhe: '+String(e.message).replace(/[<>]/g,'')+'</div>';document.getElementById('history').textContent='Dados indisponíveis nesta consulta.';document.getElementById('source').textContent='Fonte prevista: '+x.source}}
+let compareMode='relative';
+const compareSelect=document.getElementById('compareIndicator');
+function setCompareMode(mode){
+ compareMode=mode;
+ document.getElementById('modeRelative').textContent=(compareSelect.value && [...indicators,...accountIndicators].find(z=>z.id===compareSelect.value)?.scale==='rate')?'Variação (p.p.)':'Variação (base 100)';
+ document.getElementById('modeRelative').classList.toggle('active',mode==='relative');
+ document.getElementById('modeNominal').classList.toggle('active',mode==='nominal');
+ const current=[...indicators,...accountIndicators].find(z=>z.id===compareSelect.value);
+ document.getElementById('compareChartTitle').textContent=mode==='relative'?(current?.scale==='rate'?'📈 Variação em pontos percentuais':'📈 Evolução relativa (base 100)'):'📊 Valores na unidade original';
+ loadCompare();
+}
+document.getElementById('modeRelative').onclick=()=>setCompareMode('relative');
+document.getElementById('modeNominal').onclick=()=>setCompareMode('nominal');
+function setupCompare(){
+ compareSelect.innerHTML=[...indicators,...accountIndicators].map(x=>`<option value="${x.id}">${x.name}${x.kind==='pending'?' — em breve':''}</option>`).join('');
+ compareSelect.onchange=()=>{setCompareMode('relative');loadCompare()};
+}
+function openCompare(){
+ document.getElementById('home').style.display='none';
+ document.getElementById('detail').style.display='none';
+ document.getElementById('compare').style.display='block';
+ window.scrollTo(0,0);loadCompare();
+}
+document.getElementById('compareBack').onclick=()=>{
+ document.getElementById('compare').style.display='none';
+ document.getElementById('home').style.display='block';window.scrollTo(0,0);
+};
+function filterPeriod(rows,start,end){
+ const a=new Date(start+'T00:00:00'),b=new Date(end+'T23:59:59');
+ return rows.filter(r=>r.date>=a&&r.date<=b);
+}
+function normPeriod(rows,x){
+ if(!rows.length)return [];
+ if(x.scale==='rate') { const base=rows[0].value; return rows.map((r,i)=>({value:r.value-base,index:i,date:r.date})); }
+ // CDI (SGS 12) is published as an effective daily percentage.
+ // Its meaningful comparison is the compounded return, not the daily rate itself.
+ if(x.id==='cdi'){
+  let index=100;
+  return rows.map((r,i)=>{
+   index*=1+(r.value/100);
+   return {value:index,index:i,date:r.date};
+  });
+ }
+ const base=rows[0].value;
+ if(!Number.isFinite(base)||base===0)return [];
+ return rows.map((r,i)=>({value:r.value/base*100,index:i,date:r.date}));
+}
+function comparisonSvg(a,b,x,mode){
+ let A,B;
+ if(x.id==='cdi'){
+  A=normPeriod(a,x);B=normPeriod(b,x);
+ }else if(mode==='relative'){
+  A=normPeriod(a,x);B=normPeriod(b,x);
+ }else{
+  A=a.map(r=>({value:r.value,date:r.date}));
+  B=b.map(r=>({value:r.value,date:r.date}));
+ }
+ if(A.length<2||B.length<2)return '<div class="error">Dados insuficientes para comparar os dois períodos.</div>';
+ const W=700,H=245,L=65,R=15,T=15,Bottom=30,vals=[...A,...B].map(z=>z.value);
+ const lo=Math.min(...vals),hi=Math.max(...vals),pad=(hi-lo||Math.abs(hi)*.04||1)*.12,min=lo-pad,max=hi+pad;
+ const X=(i,n)=>L+i*(W-L-R)/Math.max(1,n-1),Y=v=>T+(max-v)*(H-T-Bottom)/(max-min);
+ let grid='';for(let j=0;j<4;j++){const y=T+j*(H-T-Bottom)/3,v=max-j*(max-min)/3;grid+=`<line class="gridline" x1="${L}" y1="${y}" x2="${W-R}" y2="${y}"/><text x="${L-8}" y="${y+3}" text-anchor="end">${fmt(v,x.id==='dolar'?2:2)}</text>`}
+ const pts=(arr)=>arr.map((r,i)=>`${X(i,arr.length)},${Y(r.value)}`).join(' ');
+ return `<svg class="chart" viewBox="0 0 ${W} ${H}">${grid}<polyline points="${pts(A)}" fill="none" stroke="#2875c7" stroke-width="3"/><polyline points="${pts(B)}" fill="none" stroke="#269a72" stroke-width="3"/><text x="${L}" y="${H-6}">Início</text><text x="${W-R}" y="${H-6}" text-anchor="end">Fim</text></svg>`;
+}
+function summarizePeriod(rows,x){
+ if(!rows.length)return null;
+ if(x.id==='cdi'){
+  let factor=1;
+  rows.forEach(r=>factor*=1+(r.value/100));
+  return {initial:100,final:factor*100,change:(factor-1)*100,count:rows.length,accumulated:true};
+ }
+ const first=rows[0].value,last=rows.at(-1).value,avg=rows.reduce((s,r)=>s+r.value,0)/rows.length;
+ return {first,last,avg,change:x.scale==='rate'?last-first:(first!==0?(last/first-1)*100:null),count:rows.length,accumulated:false,rate:x.scale==='rate'};
+}
+function comparisonSummary(a,b,x){
+ const sa=summarizePeriod(a,x),sb=summarizePeriod(b,x);
+ if(!sa||!sb)return '<div class="error">Não há observações suficientes em um dos períodos.</div>';
+ const card=(name,s)=>{
+  if(s.accumulated)return `<div style="background:var(--pale);padding:12px;border-radius:12px"><b>${name}</b><p>CDI acumulado: <b>${fmt(s.change)}%</b></p><p>Índice inicial: 100,00</p><p>Índice final: <b>${fmt(s.final)}</b></p><small>${s.count} dias úteis observados</small></div>`;
+  return `<div style="background:var(--pale);padding:12px;border-radius:12px"><b>${name}</b><p>Média: <b>${fmt(s.avg)}${s.rate?'%':''}</b></p><p>Início: ${fmt(s.first)}% • Fim: ${fmt(s.last)}%</p><p>${s.rate?'Variação:':'Variação:'} <b>${fmt(s.change)}${s.rate?' p.p.':'%'}</b></p><small>${s.count} observações</small></div>`;
+ };
+ return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">${card('2019–2022',sa)}${card('2023–atual',sb)}</div>`;
+}
+async function loadCompare(){
+ const x=[...indicators,...accountIndicators].find(z=>z.id===compareSelect.value);
+ const chart=document.getElementById('compareChart'),summary=document.getElementById('compareSummary'),source=document.getElementById('compareSource');
+ if(!x)return;
+ if(x.kind==='tesouro'){
+  document.getElementById('tesouroCompareControls').style.display='block';
+  document.getElementById('tesouroCompareMetric').value=tesouroCompareMetric;
+  document.getElementById('tesouroCompareReal').classList.toggle('active',tesouroCompareReal);
+  document.getElementById('tesouroCompareNominal').classList.toggle('active',!tesouroCompareReal);
+  document.getElementById('modeRelative').style.display='none';
+  document.getElementById('modeNominal').style.display='none';
+  loadTesouroCompare();return;
+ }
+ document.getElementById('tesouroCompareControls').style.display='none';
+ document.getElementById('modeRelative').style.display='';
+ document.getElementById('modeNominal').style.display='';
+ if(x.kind==='ibovespa'){chart.innerHTML='<div class="error">O acesso aberto da fonte fornece apenas os últimos 30 pregões. Para comparar 2019–2022 com 2023–atual e montar o histórico de 10 anos, é necessária a chave gratuita da Dados B3. Não vamos extrapolar os 30 dias nem apresentar uma comparação incompleta como se fosse histórica.</div>';summary.textContent='Comparação histórica aguardando acesso à série completa.';source.innerHTML='Fonte: <a href="https://dadosb3.com/indices/IBOV" target="_blank" rel="noopener">Dados B3 — Ibovespa</a>. A fonte informa que a série completa requer chave gratuita.';return;}
+ if(x.kind==='pending'){chart.innerHTML='<div class="error">Este indicador ainda não está conectado à fonte oficial. Ele aparecerá aqui após a integração dos dados.</div>';summary.textContent='Resumo indisponível até a integração.';source.textContent='Fonte prevista: '+x.source;return;}
+ chart.innerHTML='<div class="loading">Consultando histórico de 10 anos…</div>';summary.textContent='Calculando…';
+ try{
+  const rows=await fetchData(x,120);
+  const a=filterPeriod(rows,'2019-01-01','2022-12-31');
+  const today=new Date(),end=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  const b=filterPeriod(rows,'2023-01-01',end);
+  chart.innerHTML=comparisonSvg(a,b,x,compareMode);
+  document.getElementById('compareChartTitle').textContent=(compareMode==='relative'?(x.scale==='rate'?'📈 Variação em pontos percentuais':'📈 Evolução relativa (base 100)'):'📊 Valores na unidade original')+(x.id==='cdi'?' • rendimento acumulado':'');
+  summary.innerHTML=comparisonSummary(a,b,x);
+  source.textContent='Fonte: '+x.source+' • Período B até '+(b.at(-1)?.label||'última observação disponível')+'.';
+ }catch(e){chart.innerHTML='<div class="error">Falha ao consultar a série. Tente novamente quando a conexão estiver disponível.</div>';summary.textContent='Dados indisponíveis.';source.textContent='Fonte: '+x.source;}
+}
+
+document.getElementById('tesouroRefreshBtn').onclick=()=>refreshTesouroData(true);
+restoreTesouroCache();
+refreshTesouroData(false);
+document.getElementById('tesouroDetailMetric').onchange=e=>{tesouroMetric=e.target.value;renderTesouroDetail()};
+document.getElementById('tesouroReal').onclick=()=>{tesouroReal=true;renderTesouroDetail();document.getElementById('tesouroReal').classList.add('active');document.getElementById('tesouroNominal').classList.remove('active')};
+document.getElementById('tesouroNominal').onclick=()=>{tesouroReal=false;renderTesouroDetail();document.getElementById('tesouroNominal').classList.add('active');document.getElementById('tesouroReal').classList.remove('active')};
+document.getElementById('tesouroCompareMetric').onchange=e=>{tesouroCompareMetric=e.target.value;loadTesouroCompare()};
+document.getElementById('tesouroCompareReal').onclick=()=>{tesouroCompareReal=true;loadTesouroCompare();document.getElementById('tesouroCompareReal').classList.add('active');document.getElementById('tesouroCompareNominal').classList.remove('active')};
+document.getElementById('tesouroCompareNominal').onclick=()=>{tesouroCompareReal=false;loadTesouroCompare();document.getElementById('tesouroCompareNominal').classList.add('active');document.getElementById('tesouroCompareReal').classList.remove('active')};
+
+document.getElementById('back').onclick=()=>{document.getElementById('detail').style.display='none';document.getElementById('home').style.display='block';window.scrollTo(0,0)};
+document.querySelectorAll('.period[data-p]').forEach(b=>b.onclick=()=>{months=Number(b.dataset.p);document.querySelectorAll('.period[data-p]').forEach(z=>z.classList.toggle('active',z===b));loadDetail()});
+makeTiles();setupCompare();indicators.filter(x=>x.kind!=='pending').forEach(loadMini);
+document.getElementById('homeStatus').textContent='Dados do Banco Central em consulta automática';
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
