@@ -1,0 +1,9 @@
+{
+  "name": "Painel Econômico Brasil",
+  "short_name": "Painel Brasil",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f1f6fc",
+  "theme_color": "#2875c7",
+  "lang": "pt-BR"
+}
